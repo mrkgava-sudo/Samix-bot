@@ -1,0 +1,1 @@
+# Samix Bot uses only the Python standard library.
