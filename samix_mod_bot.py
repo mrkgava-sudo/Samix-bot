@@ -4595,7 +4595,7 @@ def main():
             self.wfile.write(body)
 
         def do_GET(self):
-            if self.path == "/health":
+            if self.path in ("/", "/health", "/healthz"):
                 return self.reply(200, b"Samix Bot is alive")
             return self.reply(404, b"not found")
 
