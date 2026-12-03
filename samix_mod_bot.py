@@ -19,7 +19,7 @@ import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-BOT_TOKEN = "ВСТАВЬ_НОВЫЙ_ТОКЕН_СЮДА"
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 
 def get_database_path():
     """На iOS относительный путь может указывать в недоступную папку.
@@ -54,7 +54,7 @@ def get_database_path():
     )
 
 
-DB_PATH = get_database_path()
+DB_PATH = os.environ.get("SAMIX_DB_PATH", "/tmp/samix_mod.db")
 CHANNEL = "@ksskkskwwk"
 POSTS = {"vng": 232, "tw": 233}
 TITLES = {"vng": "🇻🇳 PUBG MOBILE VNG", "tw": "🇹🇼 PUBG MOBILE TW", "oxide": "⚡ OXIDE"}
@@ -4545,45 +4545,90 @@ class Bot:
                     pass
 
 
+
+def moscow_active():
+    # Москва: UTC+3 без перехода на летнее время.
+    from datetime import datetime, timezone, timedelta
+    now = datetime.now(timezone.utc) + timedelta(hours=3)
+    return 9 <= now.hour < 19
+
+
 def main():
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import hashlib
+    import hmac
+    import json
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if ":" not in BOT_TOKEN:
-        sys.exit("Впишите токен от @BotFather в строку BOT_TOKEN.")
+        sys.exit("Добавьте BOT_TOKEN в переменные окружения.")
+
     api, db = Telegram(BOT_TOKEN), Database(DB_PATH)
     bot = Bot(api, db)
-    while True:
-        try:
-            me = api.call("getMe")
-            api.call("deleteWebhook")
-            break
-        except ApiError as err:
-            if err.code in (401, 404):
-                sys.exit("Telegram не принял токен. Проверьте строку BOT_TOKEN.")
-            logging.warning("Нет связи с Telegram: %s", err)
-            time.sleep(5)
-    logging.info("Бот @%s запущен. Остановка: Ctrl+C", me["username"])
-    offset = db.next_offset()
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        while True:
+    secret = hashlib.sha256(("samix-webhook:" + BOT_TOKEN).encode("utf-8")).hexdigest()
+    pool = ThreadPoolExecutor(max_workers=4)
+
+    me = api.call("getMe")
+    port = int(os.environ.get("PORT", "8080"))
+    public_url = os.environ.get("WEBHOOK_URL", "").strip().rstrip("/")
+    if not public_url.startswith("https://"):
+        sys.exit("Укажите WEBHOOK_URL: публичный HTTPS-адрес сервиса без пути.")
+    webhook_url = public_url + "/telegram/webhook"
+    api.call("setWebhook", {
+        "url": webhook_url,
+        "secret_token": secret,
+        "drop_pending_updates": True,
+        "allowed_updates": ["message", "callback_query"],
+        "max_connections": 5,
+    })
+    logging.info("Webhook установлен для @%s", me["username"])
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            logging.info("HTTP " + fmt, *args)
+
+        def reply(self, status=200, body=b"ok"):
+            self.send_response(status)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/health":
+                return self.reply(200, b"Samix Bot is alive")
+            return self.reply(404, b"not found")
+
+        def do_POST(self):
+            if self.path != "/telegram/webhook":
+                return self.reply(404, b"not found")
+            supplied = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+            if not hmac.compare_digest(supplied, secret):
+                return self.reply(403, b"forbidden")
             try:
-                updates = api.call("getUpdates", {
-                    "offset": offset, "timeout": 50,
-                    "allowed_updates": ["message", "callback_query"]})
-                for update in updates:
-                    offset = update["update_id"] + 1
-                    if db.claim(update["update_id"]):
-                        pool.submit(bot.process, update)
-                db.run("DELETE FROM updates WHERE id < ?", (offset - 1000,))
-            except ApiError as err:
-                if err.code == 409:
-                    logging.error("Бот с этим токеном уже запущен в другом месте.")
-                else:
-                    logging.warning("getUpdates: %s", err)
-                time.sleep(max(err.retry_after, 5))
+                size = int(self.headers.get("Content-Length", "0"))
+                if size <= 0 or size > 1024 * 1024:
+                    return self.reply(400, b"bad request")
+                update = json.loads(self.rfile.read(size).decode("utf-8"))
+                if not moscow_active():
+                    return self.reply(200, b"outside schedule")
+                update_id = update.get("update_id")
+                if update_id is not None and db.claim(update_id):
+                    pool.submit(bot.process, update)
+                return self.reply(200, b"ok")
+            except Exception:
+                logging.exception("Ошибка webhook")
+                return self.reply(200, b"accepted")
+
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server.daemon_threads = True
+    logging.info("Samix Bot @%s слушает порт %s; активен 09:00–19:00 МСК", me["username"], port)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+        pool.shutdown(wait=False)
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\nБот остановлен.")
+    main()
