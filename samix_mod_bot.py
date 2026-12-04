@@ -4460,7 +4460,7 @@ class Bot:
         self.show(chat, [(game, f"<b>{TITLES[game]}</b>\n\n{t[game + '_d']}", rows)])
 
     def send_channel_post(self, chat, lang, game):
-        """Копирует исходный пост канала в личный чат пользователя."""
+        """Отправляет файл и дополнительную публикацию из канала."""
         try:
             self.api.call("copyMessage", {
                 "chat_id": chat,
@@ -4468,8 +4468,8 @@ class Bot:
                 "message_id": POSTS[game],
             }, timeout=120)
             logging.info("Пост %s из %s скопирован пользователю %s", POSTS[game], CHANNEL, chat)
-        except ApiError as err:
-            logging.exception("Не удалось скопировать пост %s", POSTS[game])
+        except ApiError:
+            logging.exception("Не удалось скопировать файл-пост %s", POSTS[game])
             try:
                 self.api.call("sendMessage", {
                     "chat_id": chat,
@@ -4477,6 +4477,17 @@ class Bot:
                 })
             except ApiError:
                 pass
+            return
+
+        try:
+            self.api.call("copyMessage", {
+                "chat_id": chat,
+                "from_chat_id": CHANNEL,
+                "message_id": 223,
+            }, timeout=120)
+            logging.info("Дополнительная публикация 223 отправлена пользователю %s", chat)
+        except ApiError:
+            logging.exception("Не удалось отправить дополнительную публикацию 223 пользователю %s", chat)
 
     def page(self, chat, lang, name):
         t = T[lang]
