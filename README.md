@@ -24,7 +24,9 @@ Updates are processed from **09:00 to 19:00 Moscow time (UTC+3)**. Outside this 
 
 ## Notes
 
-- The bot copies VNG and TW posts from the configured Telegram channel. It must have permission to access/copy those posts.
+- The bot copies these file posts from `@ilyaarchive`: KR — post `3`, TW — post `4`, VNG — post `5`.
+- The bot must be an administrator of `@ilyaarchive` with permission to access and copy channel posts.
+- OXIDE is shown as coming soon and has no file source configured yet.
 - SQLite state is stored in `/tmp/samix_mod.db`; ephemeral host storage may be cleared after restarts or redeploys.
 - No chat history is retained by this deployment setup.
 - Never commit the bot token or put it in source code.
