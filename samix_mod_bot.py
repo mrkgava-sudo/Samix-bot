@@ -4483,11 +4483,11 @@ class Bot:
             self.api.call("copyMessage", {
                 "chat_id": chat,
                 "from_chat_id": CHANNEL,
-                "message_id": 223,
+                "message_id": 274,
             }, timeout=120)
-            logging.info("Дополнительная публикация 223 отправлена пользователю %s", chat)
+            logging.info("Дополнительная публикация 274 отправлена пользователю %s", chat)
         except ApiError:
-            logging.exception("Не удалось отправить дополнительную публикацию 223 пользователю %s", chat)
+            logging.exception("Не удалось отправить дополнительную публикацию 274 пользователю %s", chat)
 
     def page(self, chat, lang, name):
         t = T[lang]
