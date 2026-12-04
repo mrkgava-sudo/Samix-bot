@@ -55,9 +55,9 @@ def get_database_path():
 
 
 DB_PATH = os.environ.get("SAMIX_DB_PATH", "/tmp/samix_mod.db")
-CHANNEL = "@ksskkskwwk"
-POSTS = {"vng": 232, "tw": 233}
-TITLES = {"vng": "🇻🇳 PUBG MOBILE VNG", "tw": "🇹🇼 PUBG MOBILE TW", "oxide": "⚡ OXIDE"}
+CHANNEL = "@ilyaarchive"
+POSTS = {"kr": 3, "tw": 4, "vng": 5}
+TITLES = {"kr": "🇰🇷 PUBG MOBILE KR", "tw": "🇹🇼 PUBG MOBILE TW", "vng": "🇻🇳 PUBG MOBILE VNG", "oxide": "⚡ OXIDE"}
 LANGS = {"ru": "🇷🇺 Русский", "en": "🇬🇧 English", "ar": "🇸🇦 العربية", "zh": "🇨🇳 中文"}
 
 # Тексты интерфейса. Раздел «news» можно менять под свои новости.
@@ -68,6 +68,7 @@ T = {
         "oxide_s": "Статус: <b>Скоро</b>",
         "vng_d": "Вьетнамское издание PUBG MOBILE. Нажмите «Скачать», чтобы получить публикацию из нашего Telegram-канала.",
         "tw_d": "Тайваньское издание PUBG MOBILE. Нажмите «Скачать», чтобы получить публикацию из нашего Telegram-канала.",
+        "kr_d": "Корейское издание PUBG MOBILE. Нажмите «Скачать», чтобы получить файл из нашего Telegram-канала.",
         "open": "Открыть ›", "soon": "⏳ Скоро", "soon_alert": "OXIDE скоро появится в каталоге.",
         "download": "⬇️ Скачать из Telegram", "download_error": "Не удалось скопировать публикацию. Проверьте, что бот добавлен администратором в канал и пост доступен.", "back": "‹ Главное меню", "lang": "🌐 Язык",
         "guides": "📖 Гайды", "news": "📰 Новости", "sens": "🎯 Чувствительность", "gfx": "🖥 Графика",
@@ -83,6 +84,7 @@ T = {
         "oxide_s": "Status: <b>Coming soon</b>",
         "vng_d": "Vietnamese edition of PUBG MOBILE. Tap Download to receive the post from our Telegram channel.",
         "tw_d": "Taiwanese edition of PUBG MOBILE. Tap Download to receive the post from our Telegram channel.",
+        "kr_d": "Korean edition of PUBG MOBILE. Tap Download to receive the file from our Telegram channel.",
         "open": "Open ›", "soon": "⏳ Coming soon", "soon_alert": "OXIDE is coming to the catalog soon.",
         "download": "⬇️ Download from Telegram", "download_error": "Could not copy the post. Make sure the bot is an administrator of the channel and the post is available.", "back": "‹ Main menu", "lang": "🌐 Language",
         "guides": "📖 Guides", "news": "📰 News", "sens": "🎯 Sensitivity", "gfx": "🖥 Graphics",
@@ -98,6 +100,7 @@ T = {
         "oxide_s": "الحالة: <b>قريباً</b>",
         "vng_d": "إصدار PUBG MOBILE الفيتنامي. اضغط على تنزيل لاستلام المنشور من قناة Telegram.",
         "tw_d": "إصدار PUBG MOBILE التايواني. اضغط على تنزيل لاستلام المنشور من قناة Telegram.",
+        "kr_d": "إصدار PUBG MOBILE الكوري. اضغط على تنزيل لاستلام الملف من قناة Telegram.",
         "open": "فتح ›", "soon": "⏳ قريباً", "soon_alert": "ستتوفر OXIDE في الدليل قريباً.",
         "download": "⬇️ التنزيل من Telegram", "download_error": "تعذر نسخ المنشور. تأكد من أن البوت مشرف في القناة وأن المنشور متاح.", "back": "‹ القائمة الرئيسية", "lang": "🌐 اللغة",
         "guides": "📖 الإرشادات", "news": "📰 الأخبار", "sens": "🎯 الحساسية", "gfx": "🖥 الرسومات",
@@ -113,6 +116,7 @@ T = {
         "oxide_s": "状态：<b>即将推出</b>",
         "vng_d": "PUBG MOBILE 越南版。点击下载即可收到我们 Telegram 频道中的帖子。",
         "tw_d": "PUBG MOBILE 台湾版。点击下载即可收到我们 Telegram 频道中的帖子。",
+        "kr_d": "PUBG MOBILE 韩国版。点击下载即可从我们的 Telegram 频道获取文件。",
         "open": "打开 ›", "soon": "⏳ 即将推出", "soon_alert": "OXIDE 即将上线本目录。",
         "download": "⬇️ 从 Telegram 下载", "download_error": "无法复制帖子。请确认机器人是频道管理员且帖子可用。", "back": "‹ 主菜单", "lang": "🌐 语言",
         "guides": "📖 攻略", "news": "📰 资讯", "sens": "🎯 灵敏度", "gfx": "🖥 画质",
@@ -4442,8 +4446,9 @@ class Bot:
 
     def menu(self, chat, lang=None):
         rows = [
-            [button("🇻🇳 PUBG MOBILE VNG", "download:vng")],
+            [button("🇰🇷 PUBG MOBILE KR", "download:kr")],
             [button("🇹🇼 PUBG MOBILE TW", "download:tw")],
+            [button("🇻🇳 PUBG MOBILE VNG", "download:vng")],
             [button("⚡ OXIDE — СКОРО", "soon")],
         ]
         self.show(chat, [(
@@ -4460,7 +4465,7 @@ class Bot:
         self.show(chat, [(game, f"<b>{TITLES[game]}</b>\n\n{t[game + '_d']}", rows)])
 
     def send_channel_post(self, chat, lang, game):
-        """Отправляет файл и дополнительную публикацию из канала."""
+        """Отправляет выбранный файл из @ilyaarchive."""
         try:
             self.api.call("copyMessage", {
                 "chat_id": chat,
@@ -4473,21 +4478,12 @@ class Bot:
             try:
                 self.api.call("sendMessage", {
                     "chat_id": chat,
-                    "text": "Не удалось отправить файл. Проверьте права бота в канале @ksskkskwwk и ID публикации.",
+                    "text": "Не удалось отправить файл. Проверьте права бота в канале @ilyaarchive и ID публикации.",
                 })
             except ApiError:
                 pass
             return
 
-        try:
-            self.api.call("copyMessage", {
-                "chat_id": chat,
-                "from_chat_id": CHANNEL,
-                "message_id": 274,
-            }, timeout=120)
-            logging.info("Дополнительная публикация 274 отправлена пользователю %s", chat)
-        except ApiError:
-            logging.exception("Не удалось отправить дополнительную публикацию 274 пользователю %s", chat)
 
     def page(self, chat, lang, name):
         t = T[lang]
@@ -4532,10 +4528,12 @@ class Bot:
         if data == "soon":
             return self.answer(query, "OXIDE скоро появится.")
         self.answer(query)
-        if data == "download:vng":
-            self.send_channel_post(chat, "ru", "vng")
+        if data == "download:kr":
+            self.send_channel_post(chat, "ru", "kr")
         elif data == "download:tw":
             self.send_channel_post(chat, "ru", "tw")
+        elif data == "download:vng":
+            self.send_channel_post(chat, "ru", "vng")
         else:
             self.menu(chat)
 
