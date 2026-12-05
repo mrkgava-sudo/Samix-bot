@@ -4594,7 +4594,10 @@ def main():
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
-            logging.info("HTTP " + fmt, *args)
+            # Hosting health probes hit GET / repeatedly. They are expected and
+            # should not flood the application log; keep webhook traffic visible.
+            if self.command == "POST" or args and str(args[1]).startswith("4"):
+                logging.info("HTTP " + fmt, *args)
 
         def reply(self, status=200, body=b"ok"):
             self.send_response(status)
